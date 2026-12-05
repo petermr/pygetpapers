@@ -108,7 +108,7 @@ pygetpapers --help
 usage: pygetpapers [-h] [--config CONFIG] [-v] [-q QUERY] [-o OUTPUT]
                    [--save_query] [-x] [-p] [-s] [-z] [--references REFERENCES]
                    [-n] [--citations CITATIONS] [-l LOGLEVEL] [-f LOGFILE]
-                   [-k LIMIT] [-r] [-u] [--onlyquery] [-c] [--makehtml]
+                   [-k LIMIT] [-r] [-u] [--onlyquery] [-c] [--makehtml [FIELD ...]]
                    [--synonym] [--startdate STARTDATE] [--enddate ENDDATE]
                    [--terms TERMS] [--notterms NOTTERMS] [--api API]
                    [--filter FILTER]
@@ -169,7 +169,8 @@ optional arguments:
                         storage. (only eupmc supported)The json file can be given
                         to --restart to download the papers later.
   -c, --makecsv         [All] Stores the per-document metadata as csv.
-  --makehtml            [All] Stores the per-document metadata as html.
+  --makehtml [FIELD ...]
+                        [All] Stores metadata as HTML, optionally restricted to the named fields.
   --synonym             [E] Results contain synonyms as well.
   --startdate STARTDATE
                         [E][B][M] Gives papers starting from given date. Format:
@@ -232,6 +233,8 @@ pygetpapers -q "METHOD: invasive plant species" -k 10 -o "invasive_plant_species
 |`-c`|saves per-paper metadata into a single csv|saves single  CSV named [`europe_pmc.csv`](resources/invasive_plant_species_test/europe_pmc.csv)|
 |`--makehtml`|saves per-paper metadata into a single HTML file|saves single HTML named [`europe_pmc.html`](resources/invasive_plant_species_test/eupmc_results.html)|
 |`--save_query`|saves the given query in a `config.ini` in output directory|saves query to [`saved_config.ini`](resources/invasive_plant_species_test/saved_config.ini)|
+
+Use `--makehtml title abstractText` to include the matching metadata fields in that order.
 
 
 `pygetpapers`, by default, writes metadata to a JSON file within:

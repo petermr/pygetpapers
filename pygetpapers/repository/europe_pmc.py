@@ -364,16 +364,19 @@ class EuropePmc(RepositoryInterface):
         logging.debug("*/submitting RESTful query (I)*/")
         return {"headers": headers, "payload": payload}
 
-    def make_html_from_dict(self, dict_to_write_html_from, url, identifier_for_paper):
+    def make_html_from_dict(
+        self, dict_to_write_html_from, url, identifier_for_paper, fields=None
+    ):
         """Makes html from dict
 
         :param dict_to_write_html_from: dict to write html from
         :type dict_to_write_html_from: dict
         :param url: url to write html to
         :type url: str
+        :param fields: optional metadata fields to include, in the given order
         """
         df = pd.Series(dict_to_write_html_from).to_frame(dict_to_write_html_from[PMCID])
-        self.download_tools.make_html_from_dataframe(df, url)
+        self.download_tools.make_html_from_dataframe(df, url, fields)
 
     def get_urls_to_write_to(self, identifier_for_paper):
         """Gets urls to write the metadata to
@@ -428,8 +431,8 @@ class EuropePmc(RepositoryInterface):
         :type getpdf: bool, optional
         :param makecsv:  whether to create csv output
         :type makecsv: bool, optional
-        :param makehtml: whether to create html output
-        :type makehtml: bool, optional
+        :param makehtml: whether to create HTML output, or a list of fields to include
+        :type makehtml: bool or list, optional
         :param makexml: whether to download xml fulltext
         :type makexml: bool, optional
         :param references: whether to download references
@@ -454,7 +457,7 @@ class EuropePmc(RepositoryInterface):
         if makecsv:
             self.download_tools.write_or_append_to_csv(df_transposed)
         if makehtml:
-            self.download_tools.make_html_from_dataframe(df, html_url)
+            self.download_tools.make_html_from_dataframe(df, html_url, makehtml)
         if makexml:
             self.download_tools._log_making_xml()
         paper_number = 0
@@ -573,11 +576,12 @@ class EuropePmc(RepositoryInterface):
         condition_to_html,
         dict_to_write,
     ):
-        if condition_to_html:
-            if makehtml:
-                self.make_html_from_dict(dict_to_write, htmlurl, identifier_for_paper)
-                logging.debug("Wrote the html file for %s", identifier_for_paper)
-                metadata_dictionary[HTML_MADE] = True
+        if makehtml and (condition_to_html or isinstance(makehtml, (list, tuple))):
+            self.make_html_from_dict(
+                dict_to_write, htmlurl, identifier_for_paper, fields=makehtml
+            )
+            logging.debug("Wrote the html file for %s", identifier_for_paper)
+            metadata_dictionary[HTML_MADE] = True
 
     def _make_pdf(
         self,

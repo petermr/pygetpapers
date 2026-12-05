@@ -330,15 +330,19 @@ class DownloadTools:
     def _add_scrollbar(text):
         return f'<div id="table">{text}</div>'
 
-    def make_html_from_dataframe(self, dataframe, path_to_save):
+    def make_html_from_dataframe(self, dataframe, path_to_save, fields=None):
         """Makes html page from the pandas given dataframe
 
         :param dataframe: pandas dataframe to convert to html
         :type dataframe: pandas dataframe
         :param path_to_save: path to save the dataframe to
         :type path_to_save: string
+        :param fields: optional metadata fields to include, in the given order
         """
         dataframe = dataframe.T
+        if isinstance(fields, (list, tuple)):
+            available = [field for field in fields if field in dataframe.columns]
+            dataframe = dataframe.loc[:, available]
 
         base_html = """
     <!doctype html>
@@ -543,8 +547,8 @@ class DownloadTools:
         :type metadata_dictionary: dict
         :param makecsv: whether to get csv
         :type makecsv: bool
-        :param makehtml: whether to get html
-        :type makehtml: bool
+        :param makehtml: whether to get HTML, or a list of fields to include
+        :type makehtml: bool or list
         :param makexml: whether to get xml
         :type makexml: bool
         """
@@ -563,7 +567,9 @@ class DownloadTools:
                 metadata_dictionary[result][CSVMADE] = True
                 logging.debug("Wrote csv files for paper %s", paper)
             if makehtml:
-                self.make_html_from_dataframe(df_for_paper, url)
+                if isinstance(makehtml, (list, tuple)):
+                    df_for_paper = df_for_paper.T
+                self.make_html_from_dataframe(df_for_paper, url, makehtml)
                 metadata_dictionary[result][HTMLMADE] = True
                 logging.debug("Wrote html files for paper %s", paper)
             if makexml:
@@ -578,7 +584,11 @@ class DownloadTools:
                 logging.debug("Wrote xml files for paper %s", paper)
 
     def make_html_for_dict(
-        self, metadata_dictionary, name_main_result_file, name_result_file_for_paper
+        self,
+        metadata_dictionary,
+        name_main_result_file,
+        name_result_file_for_paper,
+        fields=None,
     ):
         """Writes html content for the given dictionary to disk
 
@@ -588,15 +598,16 @@ class DownloadTools:
         :type name_main_result_file: string
         :param name_result_file_for_paper: name of the result file for a paper
         :type name_result_file_for_paper: string
+        :param fields: optional metadata fields to include, in the given order
         """
         logging.info("Making html files for metadata at %s", os.getcwd())
         htmlurl = os.path.join(os.getcwd(), name_main_result_file)
         df = self._get_dataframe_without_additional_pygetpapers_attributes(
             metadata_dictionary
         )
-        self.make_html_from_dataframe(df, htmlurl)
+        self.make_html_from_dataframe(df, htmlurl, fields)
         self._make_csv_xml_or_html(
-            name_result_file_for_paper, metadata_dictionary, makehtml=True
+            name_result_file_for_paper, metadata_dictionary, makehtml=fields or True
         )
 
     def _get_dataframe_without_additional_pygetpapers_attributes(
@@ -640,8 +651,8 @@ class DownloadTools:
 
         :param makecsv: whether to get csv
         :type makecsv: bool
-        :param makehtml: whether to get html
-        :type makehtml: bool
+        :param makehtml: whether to get HTML, or a list of fields to include
+        :type makehtml: bool or list
         :param makexml: whether to get xml
         :type makexml: bool
         :param metadata_dictionary: dictionary to write the content for
@@ -654,7 +665,7 @@ class DownloadTools:
             self.make_csv_for_dict(metadata_dictionary, f"{name}s.csv", f"{name}.csv")
         if makehtml:
             self.make_html_for_dict(
-                metadata_dictionary, f"{name}s.html", f"{name}.html"
+                metadata_dictionary, f"{name}s.html", f"{name}.html", fields=makehtml
             )
         if makexml:
             self.make_xml_for_dict(metadata_dictionary, f"{name}s.xml", f"{name}.xml")
