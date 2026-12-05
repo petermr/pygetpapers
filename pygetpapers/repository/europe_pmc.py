@@ -2,9 +2,12 @@ import json
 import logging
 import os
 import time
-from numpy import True_
+from xml.parsers.expat import ExpatError
 
 import pandas as pd
+from lxml.etree import XMLSyntaxError
+from numpy import True_
+from requests.exceptions import RequestException
 from tqdm import tqdm
 
 from pygetpapers.download_tools import DownloadTools
@@ -105,29 +108,29 @@ class EuropePmc(RepositoryInterface):
         morepapers = True
         len_list_papers = 0
         counter = 0
+        list_of_paper_metadata = []
 
         while len_list_papers <= cutoff_size and morepapers is True:
             retrieved_metadata_dictionary = self.build_and_send_query(
                 maximum_hits_per_page, cursor_mark, query, synonym
             )
-            if retrieved_metadata_dictionary:
-                counter += 1
-                totalhits = retrieved_metadata_dictionary[RESPONSE_WRAPPER][HITCOUNT]
-                if counter == 1:
-                    logging.info("Total Hits are %s", totalhits)
-                if int(totalhits) == 0:
-                    logging.warning("Could not find more papers")
-                    break
-                (
-                    list_of_paper_metadata,
-                    morepapers,
-                ) = self._metadata_dictionary_to_list_of_dictionaries_for_each_paper(
-                    retrieved_metadata_dictionary
-                )
-                len_list_papers += len(list_of_paper_metadata)
-                morepapers, cursor_mark = self._add_cursor_mark_if_exists(
-                    retrieved_metadata_dictionary
-                )
+            counter += 1
+            totalhits = self._search_hit_count(retrieved_metadata_dictionary)
+            if counter == 1:
+                logging.info("Total Hits are %s", totalhits)
+            if totalhits == 0:
+                logging.warning("Could not find more papers")
+                break
+            (
+                list_of_paper_metadata,
+                morepapers,
+            ) = self._metadata_dictionary_to_list_of_dictionaries_for_each_paper(
+                retrieved_metadata_dictionary
+            )
+            len_list_papers += len(list_of_paper_metadata)
+            morepapers, cursor_mark = self._add_cursor_mark_if_exists(
+                retrieved_metadata_dictionary
+            )
         list_of_paper_metadata = self._remove_extra_papers_from_list(
             cutoff_size, list_of_paper_metadata
         )
@@ -200,14 +203,26 @@ class EuropePmc(RepositoryInterface):
             cursor_mark, maximum_hits_per_page, query, synonym=synonym
         )
         try:
-            retireved_metadata_dictionary = (
-                self.download_tools.gets_result_dict_for_query(
-                    queryparams[HEADERS], queryparams[PAYLOAD]
-                )
+            return self.download_tools.gets_result_dict_for_query(
+                queryparams[HEADERS], queryparams[PAYLOAD]
             )
-        except:
-            retireved_metadata_dictionary = None
-        return retireved_metadata_dictionary
+        except RequestException as error:
+            raise PygetpapersError(
+                "Europe PMC search request failed. Please try again."
+            ) from error
+        except (XMLSyntaxError, ExpatError, TypeError) as error:
+            raise PygetpapersError(
+                "Europe PMC returned an unreadable search response."
+            ) from error
+
+    @staticmethod
+    def _search_hit_count(response):
+        try:
+            return int(response[RESPONSE_WRAPPER][HITCOUNT])
+        except (KeyError, TypeError, ValueError) as error:
+            raise PygetpapersError(
+                "Europe PMC returned a search response without a valid hit count."
+            ) from error
 
     @staticmethod
     def create_parameters_for_paper_download():
@@ -271,11 +286,8 @@ class EuropePmc(RepositoryInterface):
     def noexecute(self, query_namespace):
         query = query_namespace["query"]
         synonym = query_namespace["synonym"]
-        builtqueryparams = self.buildquery("*", 25, query, synonym=synonym)
-        result = self.download_tools.gets_result_dict_for_query(
-            builtqueryparams[HEADERS], builtqueryparams[PAYLOAD]
-        )
-        totalhits = result[RESPONSE_WRAPPER][HITCOUNT]
+        result = self.build_and_send_query(25, "*", query, synonym)
+        totalhits = self._search_hit_count(result)
         logging.info("Total number of hits for the query are %s", totalhits)
 
     def run_eupmc_query_and_get_metadata(

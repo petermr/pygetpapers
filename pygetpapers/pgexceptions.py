@@ -1,12 +1,6 @@
-import logging
-
-
 class PygetpapersError(Exception):
-    """This error is raised from classes in pygetpapers package.
-    """
+    """Exception raised by pygetpapers."""
 
     def __init__(self, message):
+        super().__init__(message)
         self.message = message
-
-    def __str__(self):
-        logging.warning(self.message)
