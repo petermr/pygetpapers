@@ -1,6 +1,7 @@
 import ast
 import configparser
 import importlib
+import json
 import logging
 import os
 import sys
@@ -249,8 +250,10 @@ class Pygetpapers:
         parsed_args = query_namespace
 
         parser.add_section(SAVED)
-        for key in parsed_args.keys():
-            parser.set(SAVED, key, str(parsed_args[key]))
+        for key, value in parsed_args.items():
+            if key == "makehtml" and isinstance(value, (list, tuple)):
+                value = json.dumps(value)
+            parser.set(SAVED, key, str(value))
 
         with open(SAVED_CONFIG_INI, "w") as file_handler:
             parser.write(file_handler)
@@ -524,8 +527,9 @@ class Pygetpapers:
         parser.add_argument(
             "--makehtml",
             default=False,
-            action="store_true",
-            help="[All] Stores the per-document metadata as html.",
+            nargs="*",
+            metavar="FIELD",
+            help="[All] Stores metadata as HTML, optionally restricted to the named fields.",
         )
         parser.add_argument(
             "--synonym",
@@ -577,6 +581,15 @@ class Pygetpapers:
             parser.print_help(sys.stderr)
             return
         self.query_namespace = vars(parser.parse_args())
+        html_fields = self.query_namespace["makehtml"]
+        if html_fields == []:
+            self.query_namespace["makehtml"] = True
+        elif html_fields and len(html_fields) == 1:
+            value = html_fields[0].lower()
+            if value in ("true", "yes", "on", "1"):
+                self.query_namespace["makehtml"] = True
+            elif value in ("false", "no", "off", "0"):
+                self.query_namespace["makehtml"] = False
         for arg in self.query_namespace:
             if (self.query_namespace)[arg] == "False":
                 (self.query_namespace)[arg] = False
