@@ -256,6 +256,18 @@ class EuropePmc(RepositoryInterface):
         restart_file_path = self.download_tools.get_metadata_results_file()
         dict_from_previous_run = self.download_tools.readjsondata(restart_file_path)
         os.chdir(os.path.dirname(restart_file_path))
+        artifacts = (
+            (DOWNLOADED, FULLTEXT_XML),
+            (PDF_DOWNLOADED, FULLTEXT_PDF),
+            (JSON_DOWNLOADED, RESULT_JSON),
+            (CSVMADE, FULLTEXT_CSV),
+            (HTML_MADE, EUPMC_HTML),
+        )
+        for paper in dict_from_previous_run["papers"].values():
+            for flag, filename in artifacts:
+                paper[flag] = paper.get(flag, True) and os.path.isfile(
+                    os.path.join(paper[PMCID], filename)
+                )
         self.get_supplementary_metadata(
             dict_from_previous_run,
             getpdf=query_namespace["pdf"],
@@ -463,9 +475,6 @@ class EuropePmc(RepositoryInterface):
             start = time.time()
             paper_number += 1
             identifier_for_paper = dict_of_papers[paper][PMCID]
-            tree = self.download_tools.get_request_endpoint_for_xml(
-                identifier_for_paper
-            )
             (
                 citationurl,
                 destination_url,
@@ -493,7 +502,11 @@ class EuropePmc(RepositoryInterface):
                 condition_to_html,
             ) = self.download_tools._conditions_to_download(metadata_dictionary)
             self._make_xml(
-                makexml, tree, destination_url, metadata_dictionary, condition_to_down
+                makexml,
+                identifier_for_paper,
+                destination_url,
+                metadata_dictionary,
+                condition_to_down,
             )
             self._make_pdf(
                 getpdf,
@@ -551,12 +564,12 @@ class EuropePmc(RepositoryInterface):
             metadata_dictionary[JSON_DOWNLOADED] = True
 
     def _make_xml(
-        self, makexml, tree, destination_url, metadata_dictionary, condition_to_down
+        self, makexml, identifier_for_paper, destination_url, metadata_dictionary, condition_to_down
     ):
-        if condition_to_down:
-            if makexml:
-                self.download_tools.writexml(destination_url, tree)
-                metadata_dictionary[DOWNLOADED] = True
+        if condition_to_down and makexml:
+            tree = self.download_tools.get_request_endpoint_for_xml(identifier_for_paper)
+            self.download_tools.writexml(destination_url, tree)
+            metadata_dictionary[DOWNLOADED] = True
 
     def _make_zip_files(self, zip_files, identifier_for_paper, zipurl):
         if zip_files:
