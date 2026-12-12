@@ -406,7 +406,8 @@ class Pygetpapers:
             "-o",
             "--output",
             type=str,
-            help="output directory (Default: Folder inside current working directory named )",
+            help="Output directory. The default is a subdirectory of the current "
+            "working directory named YYYY_MM_DD_HH_MM_SS in UTC.",
             default=self.default_path,
         )
         parser.add_argument(
