@@ -130,7 +130,9 @@ optional arguments:
                         instead use `"(LICENSE:'cc by' OR LICENSE:'cc-by') AND
                         METHODS:'transcriptome assembly'"`
   -o OUTPUT, --output OUTPUT
-                        output directory (Default: Folder inside current working directory named current date and time)
+                        Output directory. The default is a subdirectory of the
+                        current working directory named YYYY_MM_DD_HH_MM_SS in
+                        UTC.
   --save_query          saved the passed query in a config file
   -x, --xml             download fulltext XMLs if available or save metadata as
                         XML
