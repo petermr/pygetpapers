@@ -357,6 +357,7 @@ class DownloadTools:
           </style>
       </head>
       <body>%s<script type="text/javascript">$(document).ready(function(){$('table').DataTable({
+      "order": [],
       "pageLength": 20
       });});</script>
       </body>
